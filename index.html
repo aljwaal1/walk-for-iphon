@@ -38,10 +38,18 @@
     .reminder-form button{width:100%}.reminder-form :focus-visible{outline:3px solid #0369a1;outline-offset:3px}
     .reminder-status{margin:12px 0 0}.reminder-status:empty{display:none}
     @media(min-width:760px){.dash{display:grid;grid-template-columns:.92fr 1.08fr;gap:14px}.cards{grid-template-columns:repeat(4,1fr)}.timer{font-size:56px}.ring{width:240px;height:240px}.ringInner{width:186px;height:186px}}
+    .app{padding-top:calc(14px + env(safe-area-inset-top,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+    .tabs{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+    .toast{top:calc(12px + env(safe-area-inset-top,0px))}.dash>*,.row>*,.brand>*,.quickStats>*{min-width:0}
+    .logo{flex:0 0 42px;width:42px;height:42px}.hero,.panel{isolation:isolate}.mini{padding:9px 3px}
+    .sectionTitle>*{min-width:0}.sectionTitle .small{max-width:58%;text-align:start}.tab,button{min-height:44px}
+    input,textarea{width:100%;min-width:0;font-size:16px}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #0369a1;outline-offset:3px}
+    .timer,.percent,.stat .value,.mini b{font-variant-numeric:tabular-nums;unicode-bidi:isolate}.timer{direction:ltr}
+    @media(max-width:360px){.hero{padding:15px}.pill{font-size:11px;padding:7px 8px}.brand{gap:8px}h1{font-size:20px}.ringBox{padding:14px 0 10px}.ring{width:162px;height:162px}.ringInner{width:130px;height:130px}.percent{font-size:36px}}
   </style>
 </head>
 <body>
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status"></div>
 <div class="app">
   <section id="home" class="page active">
     <div class="dash">
@@ -52,16 +60,17 @@
       </div>
       <div>
         <div class="panel">
-          <div class="sectionTitle"><h2>جلسة الآن</h2><span class="small" id="gpsStatus">GPS جاهز</span></div>
+          <div class="sectionTitle"><h2>جلسة الآن</h2><span class="small" id="gpsStatus" role="status">GPS جاهز</span></div>
           <div class="timer" id="timer">00:00:00</div>
           <div class="cards">
             <div class="stat"><div class="label">المسافة</div><div class="value" id="distance">0.00</div><div class="unit">كم</div></div>
-            <div class="stat"><div class="label">السرعة</div><div class="value" id="speed">0.0</div><div class="unit">كم/س</div></div>
+            <div class="stat"><div class="label">السرعة</div><div class="value" id="speed">—</div><div class="unit">كم/س</div></div>
             <div class="stat"><div class="label">الخطوات</div><div class="value" id="steps">0</div><div class="unit">تقديري حسب الحركة/المسافة</div></div>
             <div class="stat"><div class="label">السعرات</div><div class="value" id="calories">0</div><div class="unit">تقديري</div></div>
           </div>
+          <p class="small">احتساب المشي أثناء ظهور التطبيق فقط. إذا أغلقت الشاشة، استأنف الجلسة عند العودة أو أضف الوقت والمسافة يدويًا.</p>
           <div class="notice wakeNotice" id="screenLockStatus">إبقاء الشاشة: جاهز عند بدء المشي</div>
-          <div class="actions"><button id="startBtn">ابدأ المشي</button><button id="pauseBtn" class="gold" disabled>إيقاف</button><button id="finishBtn" class="dark" disabled>إنهاء وحفظ</button><button id="resetBtn" class="light">تصفير</button></div>
+          <div class="actions"><button id="startBtn">ابدأ المشي</button><button id="pauseBtn" class="gold" disabled>إيقاف مؤقت</button><button id="finishBtn" class="dark" disabled>إنهاء وحفظ</button><button id="resetBtn" class="light">تصفير</button></div>
         </div>
         <div class="panel">
           <div class="sectionTitle"><h2>تذكير يومي بالتقويم</h2></div>
@@ -82,8 +91,8 @@
   <section id="log" class="page">
     <div class="panel">
       <div class="sectionTitle"><h2>تسجيل سريع</h2><span class="small">للشاشة المغلقة أو المشي السابق</span></div>
-      <div class="row"><div class="field"><label>المدة بالدقائق</label><input id="manualMinutes" type="number" min="1" placeholder="30"></div><div class="field"><label>المسافة كم</label><input id="manualKm" type="number" step="0.01" min="0" placeholder="2.0"></div></div>
-      <div class="field"><label>ملاحظة اختيارية</label><textarea id="manualNotes" placeholder="مثلاً: مشي خفيف في الحي"></textarea></div><button id="saveManual">حفظ النشاط</button>
+      <div class="row"><div class="field"><label for="manualMinutes">المدة بالدقائق</label><input id="manualMinutes" type="number" inputmode="numeric" min="1" max="1440" placeholder="30"></div><div class="field"><label for="manualKm">المسافة كم</label><input id="manualKm" type="number" inputmode="decimal" step="0.01" min="0" max="200" placeholder="2.0"></div></div>
+      <div class="field"><label for="manualNotes">ملاحظة اختيارية</label><textarea id="manualNotes" maxlength="300" placeholder="مثلاً: مشي خفيف في الحي"></textarea></div><button id="saveManual">حفظ النشاط</button>
     </div>
   </section>
 
@@ -92,37 +101,122 @@
   </section>
 
   <section id="settings" class="page">
-    <div class="panel"><div class="sectionTitle"><h2>الإعدادات</h2><span class="small">خفيفة وواضحة</span></div><div class="row"><div class="field"><label>هدف الدقائق</label><input id="goalMinutes" type="number" min="1"></div><div class="field"><label>هدف المسافة كم</label><input id="goalKm" type="number" step="0.1" min="0"></div></div><div class="row"><div class="field"><label>طول الخطوة / متر</label><input id="stepLength" type="number" step="0.01" min="0.3" max="1.5"></div><div class="field"><label>الوزن / كغ</label><input id="weightKg" type="number" min="20" max="250"></div></div><button id="saveSettings">حفظ الإعدادات</button></div>
+    <div class="panel"><div class="sectionTitle"><h2>الإعدادات</h2><span class="small">خفيفة وواضحة</span></div><div class="row"><div class="field"><label for="goalMinutes">هدف الدقائق</label><input id="goalMinutes" type="number" min="1"></div><div class="field"><label for="goalKm">هدف المسافة كم</label><input id="goalKm" type="number" step="0.1" min="0"></div></div><div class="row"><div class="field"><label>طول الخطوة / متر</label><input id="stepLength" type="number" step="0.01" min="0.3" max="1.5"></div><div class="field"><label>الوزن / كغ</label><input id="weightKg" type="number" min="20" max="250"></div></div><button id="saveSettings">حفظ الإعدادات</button></div>
     <div class="panel"><div class="sectionTitle"><h2>نسخة احتياطية</h2></div><div class="actions"><button id="exportData">تصدير</button><button id="importBtn" class="light">استيراد</button></div><input id="importFile" type="file" accept="application/json" style="display:none"></div>
   </section>
 </div>
-<nav class="tabs"><button class="tab active" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
+<nav class="tabs"><button class="tab active" aria-current="page" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
 <script src="walk-reminder.js"></script>
 <script>
 const $=id=>document.getElementById(id), STORE="walking_pwa_v2";
-const def={settings:{goalMinutes:30,goalKm:2,stepLength:.75,weightKg:75},sessions:[]};let state=load();let running=false,paused=false,startTime=0,elapsedBeforePause=0,timerInt=null,watchId=null,lastPos=null,lastFixTime=0,distanceM=0,currentSpeedKmh=0,gpsSteps=0,motionSteps=0,lastStepAt=0,lastMotionPeak=0,lastMotionAt=0,motionActive=false,wakeLock=null;
-function load(){try{return {...def,...(JSON.parse(localStorage.getItem(STORE))||{})}}catch(e){return structuredClone(def)}}function save(){localStorage.setItem(STORE,JSON.stringify(state))}function toast(m){const e=$('toast');e.innerHTML=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),3400)}
+const def={settings:{goalMinutes:30,goalKm:2,stepLength:.75,weightKg:75},sessions:[]};let state=load();let running=false,paused=false,startTime=0,elapsedBeforePause=0,timerInt=null,watchId=null,lastPos=null,lastFixTime=0,distanceM=0,currentSpeedKmh=null,gpsSteps=0,motionSteps=0,lastStepAt=0,lastMotionPeak=0,lastMotionAt=0,motionActive=false,wakeLock=null;
+function load(){try{return {...def,...(JSON.parse(localStorage.getItem(STORE))||{})}}catch(e){return structuredClone(def)}}function save(){localStorage.setItem(STORE,JSON.stringify(state))}function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3400)}
 function fmt(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60;return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')}function elapsed(){return running?elapsedBeforePause+(paused?0:Date.now()-startTime):0}
 // تاريخ السجل حسب تاريخ جهاز المستخدم المحلي، وليس التوقيت العالمي UTC.
 function deviceDateKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function key(d=new Date()){return deviceDateKey(d)}function today(){return state.sessions.filter(s=>s.date===key())}
 function rad(x){return x*Math.PI/180}function dist(a,b){const R=6371000,dLat=rad(b.latitude-a.latitude),dLon=rad(b.longitude-a.longitude),l1=rad(a.latitude),l2=rad(b.latitude);const x=Math.sin(dLat/2)**2+Math.cos(l1)*Math.cos(l2)*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function totalsToday(){const curMin=elapsed()/60000,curKm=distanceM/1000;return {min:today().reduce((a,s)=>a+s.minutes,0)+curMin,km:today().reduce((a,s)=>a+s.km,0)+curKm}}
-function getSteps(){gpsSteps=Math.round(distanceM/Math.max(.3,+state.settings.stepLength||.75));return distanceM>5?gpsSteps:motionSteps}function update(){const e=elapsed();$('timer').textContent=fmt(e);$('distance').textContent=(distanceM/1000).toFixed(2);$('speed').textContent=currentSpeedKmh.toFixed(1);$('steps').textContent=getSteps().toLocaleString('en-US');$('calories').textContent=Math.round(.57*(+state.settings.weightKg||75)*(distanceM/1000));renderGoal()}
+function getSteps(){gpsSteps=Math.round(distanceM/Math.max(.3,+state.settings.stepLength||.75));return distanceM>5?gpsSteps:motionSteps}function update(){const e=elapsed();$('timer').textContent=fmt(e);$('distance').textContent=(distanceM/1000).toFixed(2);$('speed').textContent=currentSpeedKmh===null?'—':currentSpeedKmh.toFixed(1);$('steps').textContent=getSteps().toLocaleString('en-US');$('calories').textContent=Math.round(.57*(+state.settings.weightKg||75)*(distanceM/1000));renderGoal()}
 function renderGoal(){const t=totalsToday(),gm=+state.settings.goalMinutes||30,gk=+state.settings.goalKm||2,p=Math.min(100,Math.round(Math.max(t.min/gm,t.km/gk)*100));$('goalPercent').textContent=p+'%';$('goalRing').style.setProperty('--p',p+'%');$('goalText').textContent=`${t.min.toFixed(0)} دقيقة • ${t.km.toFixed(2)} كم`;$('todayKm').textContent=t.km.toFixed(2);$('todayMin').textContent=t.min.toFixed(0);$('streakMini').textContent=streak();$('levelText').textContent=level();$('helloText').textContent=p>=100?'حققت هدف اليوم 🎉':'باقي القليل على هدفك'}
 function level(){const km=state.sessions.reduce((a,s)=>a+s.km,0);return km>1000?'أسطورة':km>200?'محترف':km>50?'نشيط':km>10?'متقدم':'مستكشف'}function streak(){let n=0,d=new Date();for(let i=0;i<365;i++){if(state.sessions.some(s=>s.date===key(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
-async function start(){if(running&&paused){paused=false;startTime=Date.now();$('pauseBtn').textContent='إيقاف';tick();gps();startMotion();enableWakeLock(true);return}running=true;paused=false;startTime=Date.now();elapsedBeforePause=0;distanceM=0;lastPos=null;lastFixTime=0;currentSpeedKmh=0;gpsSteps=0;motionSteps=0;lastStepAt=0;lastMotionPeak=0;$('startBtn').disabled=true;$('pauseBtn').disabled=false;$('finishBtn').disabled=false;$('gpsStatus').textContent='جاري التتبع';tick();gps();startMotion();enableWakeLock(true)}
-function pause(){if(!running)return;if(!paused){elapsedBeforePause+=Date.now()-startTime;paused=true;$('pauseBtn').textContent='متابعة';stopGps();stopMotion();disableWakeLock('إبقاء الشاشة: متوقف مؤقتاً لتوفير البطارية','warn');$('gpsStatus').textContent='متوقف مؤقتاً'}else{paused=false;startTime=Date.now();$('pauseBtn').textContent='إيقاف';tick();gps();startMotion();enableWakeLock(true)}}
-function finish(){if(!running)return;const minutes=Math.max(1,Math.round(elapsed()/60000)),km=+(distanceM/1000).toFixed(2);if(minutes<2&&km<0.05&&!confirm('الجلسة قصيرة جداً والمسافة شبه صفر. هل تريد حفظها؟'))return;if(km===0&&minutes>=2&&!confirm('لم يتم تسجيل مسافة GPS. هل تريد حفظها كجلسة زمنية فقط؟'))return;state.sessions.unshift({id:Date.now(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km,type:km>0?'gps':'time',notes:km>0?'جلسة مشي GPS':'جلسة زمنية بدون مسافة GPS'});save();toast('تم حفظ النشاط ✅');reset(false);renderAll()}
-function reset(ask=true){if(ask&&running&&!confirm('هل تريد تصفير الجلسة الحالية؟ لن يتم حفظ البيانات.'))return;running=false;paused=false;elapsedBeforePause=0;distanceM=0;lastPos=null;lastFixTime=0;currentSpeedKmh=0;gpsSteps=0;motionSteps=0;lastStepAt=0;lastMotionPeak=0;lastMotionAt=0;clearInterval(timerInt);timerInt=null;stopGps();stopMotion();disableWakeLock('إبقاء الشاشة: جاهز عند بدء المشي','off');$('startBtn').disabled=false;$('pauseBtn').disabled=true;$('finishBtn').disabled=true;$('pauseBtn').textContent='إيقاف';$('gpsStatus').textContent='GPS جاهز';update()}function tick(){clearInterval(timerInt);timerInt=setInterval(update,1000);update()}
-function gpsQuality(acc){if(!acc)return{ok:true,text:'الدقة غير محددة',level:'unknown'};if(acc<=20)return{ok:true,text:'GPS ممتاز • الدقة '+Math.round(acc)+'م',level:'good'};if(acc<=35)return{ok:true,text:'GPS مقبول • الدقة '+Math.round(acc)+'م',level:'ok'};return{ok:false,text:'GPS ضعيف • الدقة '+Math.round(acc)+'م — لا يتم احتساب المسافة الآن',level:'bad'}}
-function gps(){if(!navigator.geolocation){$('gpsStatus').textContent='الموقع غير مدعوم';return}watchId=navigator.geolocation.watchPosition(p=>{const c=p.coords,pt={latitude:c.latitude,longitude:c.longitude},t=p.timestamp||Date.now(),q=gpsQuality(c.accuracy);if(lastPos&&!paused){const d=dist(lastPos,pt),dt=Math.max(1,(t-lastFixTime)/1000),calcSpeed=(d/dt)*3.6,deviceSpeed=c.speed&&c.speed>0?c.speed*3.6:calcSpeed,walkingSpeed=deviceSpeed>=.6&&deviceSpeed<=9.5,notDrift=d>=.8&&d<=30;if(q.ok&&walkingSpeed&&notDrift){distanceM+=d;currentSpeedKmh=deviceSpeed}else if(q.ok&&deviceSpeed<.6){currentSpeedKmh=0}}lastPos=pt;lastFixTime=t;gpsSteps=Math.round(distanceM/Math.max(.3,+state.settings.stepLength||.75));$('gpsStatus').textContent=q.text;update()},e=>{$('gpsStatus').textContent='تعذر تشغيل الموقع — تأكد من السماح للموقع'}, {enableHighAccuracy:true,maximumAge:0,timeout:12000})}function stopGps(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}async function startMotion(){try{if(motionActive)return;if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const ok=await DeviceMotionEvent.requestPermission();if(ok!=='granted')return}window.addEventListener('devicemotion',onMotion);motionActive=true}catch(e){}}function stopMotion(){if(motionActive){window.removeEventListener('devicemotion',onMotion);motionActive=false}}function onMotion(e){if(!running||paused)return;const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2),now=Date.now(),peak=mag>11.4&&lastMotionPeak<=11.4;if(peak&&now-lastStepAt>320&&now-lastStepAt<1800){motionSteps++;lastStepAt=now;lastMotionAt=now;update()}else if(peak&&!lastStepAt){lastStepAt=now;lastMotionAt=now}lastMotionPeak=mag}
+const DRAFT=STORE+'_active_draft';
+let gpsGeneration=0, wakeGeneration=0, sessionId=0;
+function checkpoint(){
+  if(!running)return;
+  try{localStorage.setItem(DRAFT,JSON.stringify({sessionId,ms:elapsed(),m:distanceM,steps:motionSteps}))}catch(_){}
+}
+function restoreDraft(){
+  try{
+    const draft=JSON.parse(localStorage.getItem(DRAFT)||'null');
+    if(!draft||!Number.isSafeInteger(draft.sessionId)||!Number.isFinite(draft.ms)||!Number.isFinite(draft.m)||!Number.isFinite(draft.steps)||state.sessions.some(s=>s.id===draft.sessionId))return;
+    sessionId=draft.sessionId;elapsedBeforePause=Math.max(0,draft.ms);distanceM=Math.max(0,draft.m);motionSteps=Math.max(0,draft.steps);
+    running=true;paused=true;
+    $('startBtn').disabled=true;$('pauseBtn').disabled=false;$('finishBtn').disabled=false;$('pauseBtn').textContent='متابعة';
+    $('gpsStatus').textContent='جلسة مستعادة • تابع أو احفظ';update();
+  }catch(_){}
+}
+function start(){
+  if(running){if(paused)pause();return}
+  running=true;paused=false;sessionId=Date.now();startTime=Date.now();elapsedBeforePause=0;distanceM=0;gpsSteps=0;motionSteps=0;
+  $('startBtn').disabled=true;$('pauseBtn').disabled=false;$('finishBtn').disabled=false;
+  activate();
+}
+function activate(){
+  $('pauseBtn').textContent='إيقاف مؤقت';$('gpsStatus').textContent='بانتظار تحديد الموقع';
+  clearFix();tick();gps();startMotion();enableWakeLock(false);checkpoint();
+}
+function clearFix(){lastPos=null;lastFixTime=0;currentSpeedKmh=null;lastStepAt=0;lastMotionPeak=0}
+function suspend(background){
+  if(!running||paused)return;
+  elapsedBeforePause+=Math.max(0,Date.now()-startTime);paused=true;clearInterval(timerInt);timerInt=null;
+  $('pauseBtn').textContent='متابعة';
+  stopGps();stopMotion();clearFix();
+  disableWakeLock('إبقاء الشاشة: متوقف مؤقتًا','warn');
+  $('gpsStatus').textContent=background?'توقف التتبع عند مغادرة التطبيق • اضغط متابعة':'متوقف مؤقتًا';
+  checkpoint();update();
+}
+function pause(){
+  if(!running)return;
+  if(!paused){suspend(false);return}
+  paused=false;startTime=Date.now();activate();
+}
+function finish(){if(!running)return;const minutes=Math.round(elapsed()/1000)/60,km=+(distanceM/1000).toFixed(2);if(minutes<2&&km<0.05&&!confirm('الجلسة قصيرة جداً والمسافة شبه صفر. هل تريد حفظها؟'))return;if(km===0&&minutes>=2&&!confirm('لم يتم تسجيل مسافة GPS. هل تريد حفظها كجلسة زمنية فقط؟'))return;state.sessions.unshift({id:sessionId,date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km,type:km>0?'gps':'time',notes:km>0?'جلسة مشي GPS':'جلسة زمنية بدون مسافة GPS'});try{save()}catch(_){state.sessions.shift();toast('تعذر الحفظ؛ الجلسة ما زالت مفتوحة');return}toast('تم حفظ النشاط ✅');reset(false);renderAll()}
+function reset(ask=true){if(ask&&running&&!confirm('هل تريد تصفير الجلسة الحالية؟ لن يتم حفظ البيانات.'))return;try{localStorage.removeItem(DRAFT)}catch(_){}running=false;paused=false;elapsedBeforePause=0;distanceM=0;lastPos=null;lastFixTime=0;currentSpeedKmh=null;gpsSteps=0;motionSteps=0;lastStepAt=0;lastMotionPeak=0;lastMotionAt=0;clearInterval(timerInt);timerInt=null;stopGps();stopMotion();disableWakeLock('إبقاء الشاشة: جاهز عند بدء المشي','off');$('startBtn').disabled=false;$('pauseBtn').disabled=true;$('finishBtn').disabled=true;$('pauseBtn').textContent='إيقاف مؤقت';$('gpsStatus').textContent='GPS جاهز';update()}function tick(){clearInterval(timerInt);timerInt=setInterval(()=>{if(lastFixTime&&Date.now()-lastFixTime>15000){clearFix();$('gpsStatus').textContent='بانتظار تحديث الموقع'}checkpoint();update()},1000);update()}
+function gps(){
+  if(!navigator.geolocation){$('gpsStatus').textContent='الموقع غير مدعوم';return}
+  const generation=++gpsGeneration;
+  const active=()=>generation===gpsGeneration&&running&&!paused&&document.visibilityState==='visible';
+  watchId=navigator.geolocation.watchPosition(p=>{
+    if(!active())return;
+    const c=p.coords,pt={latitude:c.latitude,longitude:c.longitude},t=p.timestamp||Date.now();
+    if(!Number.isFinite(c.accuracy)||c.accuracy<=0||c.accuracy>35){clearFix();$('gpsStatus').textContent='GPS ضعيف • لا تحتسب المسافة';update();return}
+    if(lastFixTime&&t<=lastFixTime)return;
+    currentSpeedKmh=null;
+    if(lastPos){
+      const d=dist(lastPos,pt),dt=(t-lastFixTime)/1000;
+      if(dt>=1&&dt<=15){
+        const value=Number.isFinite(c.speed)&&c.speed>=0?c.speed*3.6:d/dt*3.6;
+        if(value>=.6&&value<=9.5&&d>=.8&&d<=30&&d/dt*3.6<=12){distanceM+=d;currentSpeedKmh=value}
+        else if(value<.6)currentSpeedKmh=0;
+      }
+    }
+    lastPos=pt;lastFixTime=t;
+    $('gpsStatus').textContent='GPS • الدقة '+Math.round(c.accuracy)+' م';checkpoint();update();
+  },e=>{
+    if(!active())return;clearFix();
+    $('gpsStatus').textContent=e.code===1?'لم يُسمح بالموقع • التوقيت يعمل':'الموقع غير متاح مؤقتًا • التوقيت يعمل';update();
+  },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+}
+function stopGps(){++gpsGeneration;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
+async function startMotion(){
+  try{
+    if(motionActive)return;const generation=gpsGeneration;
+    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'&&await DeviceMotionEvent.requestPermission()!=='granted')return;
+    if(generation!==gpsGeneration||!running||paused||document.visibilityState!=='visible')return;
+    window.addEventListener('devicemotion',onMotion);motionActive=true;
+  }catch(_){}
+}
+function stopMotion(){if(motionActive){window.removeEventListener('devicemotion',onMotion);motionActive=false}}
+function onMotion(e){if(!running||paused)return;const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2),now=Date.now(),peak=mag>11.4&&lastMotionPeak<=11.4;if(peak&&now-lastStepAt>320&&now-lastStepAt<1800){motionSteps++;lastStepAt=now;lastMotionAt=now;update()}else if(peak&&!lastStepAt){lastStepAt=now;lastMotionAt=now}lastMotionPeak=mag}
 function setWakeStatus(message,type='off'){const el=$('screenLockStatus');if(!el)return;el.textContent=message;el.className='notice wakeNotice '+(type||'off')}
-async function enableWakeLock(showToast=false){try{if(!('wakeLock' in navigator)){setWakeStatus('إبقاء الشاشة: غير مدعوم على هذا المتصفح','bad');return false}if(wakeLock){setWakeStatus('إبقاء الشاشة: مفعّل أثناء الجلسة ✅','ok');return true}wakeLock=await navigator.wakeLock.request('screen');setWakeStatus('إبقاء الشاشة: مفعّل أثناء الجلسة ✅','ok');wakeLock.addEventListener('release',()=>{wakeLock=null;if(running&&!paused){setWakeStatus('إبقاء الشاشة: توقف مؤقتاً — سيتم تفعيله عند الرجوع للتطبيق','warn')}else{setWakeStatus('إبقاء الشاشة: جاهز عند بدء المشي','off')}});if(showToast)toast('تم تفعيل إبقاء الشاشة أثناء المشي ✅');return true}catch(e){setWakeStatus('إبقاء الشاشة: لم يسمح النظام بتفعيله حالياً','bad');return false}}
-async function disableWakeLock(message='إبقاء الشاشة: جاهز عند بدء المشي',type='off'){try{const lock=wakeLock;wakeLock=null;if(lock)await lock.release()}catch(e){}setWakeStatus(message,type)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running&&!paused){enableWakeLock(false)}});
-function manual(){const minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);if(!minutes||minutes<1){toast('أدخل مدة صحيحة');return}state.sessions.unshift({id:Date.now(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()});save();$('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';toast('تم حفظ النشاط ✅');renderAll();show('history')}
-function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${s.date} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${s.minutes} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';const d=new Date();d.setDate(d.getDate()-6);const weekStart=key(d);const recent=state.sessions.filter(s=>s.date>=weekStart);$('weekKm').textContent=recent.reduce((a,s)=>a+s.km,0).toFixed(2);$('weekMin').textContent=recent.reduce((a,s)=>a+s.minutes,0)}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+async function enableWakeLock(){
+  if(!('wakeLock' in navigator)){setWakeStatus('إبقاء الشاشة: غير مدعوم على هذا المتصفح','bad');return false}
+  const generation=++wakeGeneration;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(generation!==wakeGeneration||!running||paused||document.visibilityState!=='visible'){await lock.release();return false}
+    wakeLock=lock;setWakeStatus('إبقاء الشاشة: مفعّل أثناء الجلسة','ok');
+    lock.addEventListener('release',()=>{if(wakeLock!==lock)return;wakeLock=null;setWakeStatus('إبقاء الشاشة: أوقفه النظام','warn')});return true;
+  }catch(_){if(generation===wakeGeneration)setWakeStatus('إبقاء الشاشة: لم يسمح النظام بتفعيله حاليًا','bad');return false}
+}
+async function disableWakeLock(message='إبقاء الشاشة: جاهز عند بدء المشي',type='off'){
+  ++wakeGeneration;const lock=wakeLock;wakeLock=null;setWakeStatus(message,type);try{if(lock)await lock.release()}catch(_){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')suspend(true)});
+window.addEventListener('pagehide',()=>suspend(true));
+function manual(){const minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);if(!Number.isInteger(minutes)||!$('manualMinutes').checkValidity()){toast('أدخل مدة صحيحة من 1 إلى 1440 دقيقة');return}if(!Number.isFinite(km)||!$('manualKm').checkValidity()){toast('أدخل مسافة صحيحة من 0 إلى 200 كم');return}state.sessions.unshift({id:Date.now(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()});save();$('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';toast('تم حفظ النشاط ✅');renderAll();show('history')}
+function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${s.date} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${Number(s.minutes.toFixed(1))} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';const d=new Date();d.setDate(d.getDate()-6);const weekStart=key(d);const recent=state.sessions.filter(s=>s.date>=weekStart);$('weekKm').textContent=recent.reduce((a,s)=>a+s.km,0).toFixed(2);$('weekMin').textContent=Number(recent.reduce((a,s)=>a+s.minutes,0).toFixed(1))}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function loadForm(){let st=state.settings;$('goalMinutes').value=st.goalMinutes;$('goalKm').value=st.goalKm;$('stepLength').value=st.stepLength;$('weightKg').value=st.weightKg}function saveSettings(){state.settings={goalMinutes:+$('goalMinutes').value||30,goalKm:+$('goalKm').value||2,stepLength:+$('stepLength').value||.75,weightKg:+$('weightKg').value||75};save();toast('تم حفظ الإعدادات ✅');renderAll()}
 function downloadReminder(event){
   event.preventDefault();
@@ -145,9 +239,9 @@ function downloadReminder(event){
   }
 }
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function importData(file){const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('تم الاستيراد ✅')}catch(e){toast('ملف غير صالح')}};r.readAsText(file)}
-function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));$(id).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
+function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.removeAttribute('aria-current')});$(id).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).setAttribute('aria-current','page');window.scrollTo(0,0);renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
 $('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));renderAll();update();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));renderAll();update();restoreDraft();
 </script>
 </body>
 </html>
