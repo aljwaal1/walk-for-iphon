@@ -46,7 +46,9 @@
     input,textarea{width:100%;min-width:0;font-size:16px}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #0369a1;outline-offset:3px}
     .timer,.percent,.stat .value,.mini b{font-variant-numeric:tabular-nums;unicode-bidi:isolate}.timer{direction:ltr}
     @media(max-width:360px){.hero{padding:15px}.pill{font-size:11px;padding:7px 8px}.brand{gap:8px}h1{font-size:20px}.ringBox{padding:14px 0 10px}.ring{width:162px;height:162px}.ringInner{width:130px;height:130px}.percent{font-size:36px}}
-  </style>
+
+.calendar-reminder input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}.calendar-reminder button{min-height:44px;min-width:0;max-width:100%}.calendar-reminder :focus-visible{outline:3px solid currentColor;outline-offset:3px}.calendar-reminder button + button{margin-block-start:.5rem}
+</style>
 </head>
 <body>
 <div id="toast" class="toast" role="status"></div>
@@ -62,7 +64,7 @@
         <div class="panel">
           <div class="sectionTitle"><h2>جلسة الآن</h2><span class="small" id="gpsStatus" role="status">GPS جاهز</span></div>
           <div class="timer" id="timer">00:00:00</div>
-          <p class="small gpsDetail" id="gpsCoverage">مدة قياس GPS الصالح: <b dir="ltr">00:00:00</b></p>
+          <p class="small gpsDetail" id="gpsCoverage">مدة قياس GPS الصالح: <b dir="ltr">00:00:00</b> <bdi dir="ltr" id="gpsCoverageRatio"></bdi></p>
           <div class="cards">
             <div class="stat"><div class="label">المسافة</div><div class="value" id="distance">0.00</div><div class="unit">كم</div></div>
             <div class="stat"><div class="label">السرعة</div><div class="value" id="speed">—</div><div class="unit">كم/س</div></div>
@@ -74,14 +76,16 @@
           <div class="actions"><button id="startBtn">ابدأ المشي</button><button id="pauseBtn" class="gold" disabled>إيقاف مؤقت</button><button id="finishBtn" class="dark" disabled>إنهاء وحفظ</button><button id="resetBtn" class="light">تصفير</button></div>
         </div>
         <div class="panel">
-          <div class="sectionTitle"><h2>تذكير يومي بالتقويم</h2></div>
-          <div class="notice" id="reminderHelp">اختر الوقت ونزّل ملف التقويم، ثم افتحه وأضف الحدث. بعد الإضافة، يتولى تقويم جهازك التنبيه حتى لو أغلقت رفيق المشي، إذا سمحت بتنبيهات التقويم. لا تُرفع بيانات مشيك.</div>
-          <form class="reminder-form" id="reminderForm">
+          <div class="sectionTitle"><h2>ذكّرني على الآيفون</h2></div>
+          <div class="notice" id="calendarHelp">اختر الوقت، واترك التاريخ فارغًا للموعد القادم أو حدّد تاريخًا آخر. يفتح زر «أضف للتقويم» المشاركة إذا كانت مدعومة. أضف الموعد بنفسك وفعّل تنبيهات التقويم على الآيفون. التذكير يومي، ولا يتضمن بيانات مشيك.</div>
+          <form class="reminder-form calendar-reminder" id="reminderForm">
+            <div class="field"><label for="calendarDate">تاريخ البداية (اختياري)</label><input id="calendarDate" type="date" lang="en-US" dir="ltr" aria-describedby="calendarHelp"></div>
             <div class="field">
               <label for="reminderTime">وقت التذكير اليومي</label>
-              <input id="reminderTime" type="time" value="18:00" lang="en-US" dir="ltr" required aria-describedby="reminderHelp">
+              <input id="reminderTime" type="time" value="18:00" lang="en-US" dir="ltr" required aria-describedby="calendarHelp">
             </div>
-            <button type="submit">تنزيل ملف التقويم</button>
+            <button type="submit">أضف للتقويم</button>
+<button type="submit" class="light" name="download" value="1">تنزيل ملف التقويم</button>
           </form>
           <p class="small reminder-status" id="reminderStatus" role="status"></p>
         </div>
@@ -108,6 +112,7 @@
 </div>
 <nav class="tabs"><button class="tab active" aria-current="page" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
 <script src="walk-reminder.js"></script>
+<script src="calendar-reminder.js"></script>
 <script>
 const $=id=>document.getElementById(id), STORE="walking_pwa_v2";
 const def={settings:{goalMinutes:30,goalKm:2,stepLength:.75,weightKg:75},sessions:[]};let state=load();let running=false,paused=false,startTime=0,elapsedBeforePause=0,timerInt=null,watchId=null,lastPos=null,lastFixTime=0,distanceM=0,currentSpeedKmh=null,gpsSteps=0,motionSteps=0,lastStepAt=0,lastMotionPeak=0,lastMotionAt=0,motionActive=false,wakeLock=null;
@@ -118,7 +123,7 @@ function deviceDateKey(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth
 function key(d=new Date()){return deviceDateKey(d)}function today(){return state.sessions.filter(s=>s.date===key())}
 function rad(x){return x*Math.PI/180}function dist(a,b){const R=6371000,dLat=rad(b.latitude-a.latitude),dLon=rad(b.longitude-a.longitude),l1=rad(a.latitude),l2=rad(b.latitude);const x=Math.sin(dLat/2)**2+Math.cos(l1)*Math.cos(l2)*Math.sin(dLon/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function totalsToday(){const curMin=elapsed()/60000,curKm=distanceM/1000;return {min:today().reduce((a,s)=>a+s.minutes,0)+curMin,km:today().reduce((a,s)=>a+s.km,0)+curKm}}
-function getSteps(){gpsSteps=Math.round(distanceM/Math.max(.3,+state.settings.stepLength||.75));return distanceM>5?gpsSteps:motionSteps}function update(){const e=elapsed();$('timer').textContent=fmt(e);$('distance').textContent=(distanceM/1000).toFixed(2);$('speed').textContent=currentSpeedKmh===null?'—':currentSpeedKmh.toFixed(1);$('steps').textContent=getSteps().toLocaleString('en-US');$('gpsCoverage').querySelector('b').textContent=fmt(coverageMs);$('calories').textContent=Math.round(.57*(+state.settings.weightKg||75)*(distanceM/1000));renderGoal()}
+function getSteps(){gpsSteps=Math.round(distanceM/Math.max(.3,+state.settings.stepLength||.75));return distanceM>5?gpsSteps:motionSteps}function update(){const e=elapsed();$('timer').textContent=fmt(e);$('distance').textContent=(distanceM/1000).toFixed(2);$('speed').textContent=currentSpeedKmh===null?'—':currentSpeedKmh.toFixed(1);$('steps').textContent=getSteps().toLocaleString('en-US');$('gpsCoverage').querySelector('b').textContent=fmt(coverageMs);$('gpsCoverageRatio').textContent=e>0?' · '+Math.min(100,Math.floor(coverageMs/e*100))+'%':'';$('calories').textContent=Math.round(.57*(+state.settings.weightKg||75)*(distanceM/1000));renderGoal()}
 function renderGoal(){const t=totalsToday(),gm=+state.settings.goalMinutes||30,gk=+state.settings.goalKm||2,p=Math.min(100,Math.round(Math.max(t.min/gm,t.km/gk)*100));$('goalPercent').textContent=p+'%';$('goalRing').style.setProperty('--p',p+'%');$('goalText').textContent=`${t.min.toFixed(0)} دقيقة • ${t.km.toFixed(2)} كم`;$('todayKm').textContent=t.km.toFixed(2);$('todayMin').textContent=t.min.toFixed(0);$('streakMini').textContent=streak();$('levelText').textContent=level();$('helloText').textContent=p>=100?'حققت هدف اليوم 🎉':'باقي القليل على هدفك'}
 function level(){const km=state.sessions.reduce((a,s)=>a+s.km,0);return km>1000?'أسطورة':km>200?'محترف':km>50?'نشيط':km>10?'متقدم':'مستكشف'}function streak(){let n=0,d=new Date();for(let i=0;i<365;i++){if(state.sessions.some(s=>s.date===key(d))){n++;d.setDate(d.getDate()-1)}else break}return n}
 const DRAFT=STORE+'_active_draft';
@@ -185,6 +190,9 @@ function gps(){
     if(lastPos){
       const d=dist(lastPos,pt),dt=(t-lastFixTime)/1000;
       if(dt>=1&&dt<=15){
+        if (d > 30 || d/dt*3.6 > 12) {
+          clearFix();$('gpsStatus').textContent='تم تجاهل قفزة في الموقع • التوقيت يعمل';update();return;
+        }
         coverageMs+=Math.max(0,Math.min(now,t)-Math.max(activeSince,lastFixTime));
         const value=Number.isFinite(c.speed)&&c.speed>=0?c.speed*3.6:d/dt*3.6;
         if(value>=.6&&value<=9.5&&d>=.8&&d<=30&&d/dt*3.6<=12){distanceM+=d;currentSpeedKmh=value}
@@ -230,23 +238,10 @@ function renderHistory(){const list=$('historyList');list.innerHTML=state.sessio
 function loadForm(){let st=state.settings;$('goalMinutes').value=st.goalMinutes;$('goalKm').value=st.goalKm;$('stepLength').value=st.stepLength;$('weightKg').value=st.weightKg}function saveSettings(){state.settings={goalMinutes:+$('goalMinutes').value||30,goalKm:+$('goalKm').value||2,stepLength:+$('stepLength').value||.75,weightKg:+$('weightKg').value||75};save();toast('تم حفظ الإعدادات ✅');renderAll()}
 function downloadReminder(event){
   event.preventDefault();
-  const value=$('reminderTime').value,status=$('reminderStatus');
-  const contents=walkReminder.createCalendar(value);
-  if(!contents){status.textContent='اختر وقتًا صحيحًا للتذكير.';return}
-  const url=URL.createObjectURL(new Blob([contents],{type:'text/calendar;charset=utf-8'}));
-  const link=document.createElement('a');
-  link.href=url;
-  link.download='walk-reminder.ics';
-  document.body.append(link);
-  try{
-    link.click();
-    status.textContent='أضف الحدث من الملف walk-reminder.ics. إذا لم يظهر خيار الإضافة على الآيفون، افتح ملف التقويم كمرفق في البريد. لتغيير الموعد لاحقًا، احذف التذكير السابق من التقويم ثم أضف الملف الجديد.';
-  }catch(e){
-    status.textContent='تعذّر بدء تنزيل ملف التقويم. حاول مرة أخرى.';
-  }finally{
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }
+  const value=$('reminderTime').value, now=new Date();
+  const chosen=iphoneCalendarReminder.date($('calendarDate').value,value,now);
+  const contents=chosen===false?null:walkReminder.createCalendar(value,now,chosen);
+  void iphoneCalendarReminder.deliver(contents,'walk-reminder.ics',$('reminderStatus'),event.submitter?.name==='download');
 }
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function parseBackup(raw){
   const imported=JSON.parse(raw);

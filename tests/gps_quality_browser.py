@@ -26,6 +26,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
         assert page.locator('#distance').inner_text()=='0.01'
         assert 'ضعيف' in page.locator('#gpsStatus').inner_text()
         assert '00:00:04' in page.locator('#gpsCoverage').inner_text()
+        page.evaluate("wall+=5000;sendFix(30.0007,6,wall);wall+=2000;sendFix(31,6,wall)")
+        assert 'قفزة' in page.locator('#gpsStatus').inner_text()
+        assert '00:00:04' in page.locator('#gpsCoverage').inner_text()
+        assert '22%' in page.locator('#gpsCoverageRatio').inner_text()
+        page.evaluate("wall+=2000;sendFix(30.0008,6,wall)")
+        assert page.locator('#distance').inner_text()=='0.01', 'restart cannot bridge over the discarded jump'
         page.locator('#pauseBtn').click()
         page.reload()
         assert '00:00:04' in page.locator('#gpsCoverage').inner_text()

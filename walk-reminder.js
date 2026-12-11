@@ -19,11 +19,11 @@
     return westernDigits(historyClock.format(date));
   }
 
-  function createCalendar(time, now = new Date()) {
+  function createCalendar(time, now = new Date(), selected = null) {
     if (!/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u.test(time)) return null;
     const [hours, minutes] = time.split(':').map(Number);
-    const firstDay = new Date(now);
-    if (hours * 60 + minutes <= now.getHours() * 60 + now.getMinutes()) {
+    const firstDay = selected || new Date(now);
+    if (!selected && hours * 60 + minutes <= now.getHours() * 60 + now.getMinutes()) {
       firstDay.setDate(firstDay.getDate() + 1);
     }
     const localDate = firstDay.getFullYear() + pad(firstDay.getMonth() + 1) +
