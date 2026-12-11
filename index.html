@@ -216,7 +216,7 @@ async function disableWakeLock(message='إبقاء الشاشة: جاهز عند
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')suspend(true)});
 window.addEventListener('pagehide',()=>suspend(true));
 function manual(){const minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);if(!Number.isInteger(minutes)||!$('manualMinutes').checkValidity()){toast('أدخل مدة صحيحة من 1 إلى 1440 دقيقة');return}if(!Number.isFinite(km)||!$('manualKm').checkValidity()){toast('أدخل مسافة صحيحة من 0 إلى 200 كم');return}state.sessions.unshift({id:Date.now(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()});save();$('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';toast('تم حفظ النشاط ✅');renderAll();show('history')}
-function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${s.date} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${Number(s.minutes.toFixed(1))} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';const d=new Date();d.setDate(d.getDate()-6);const weekStart=key(d);const recent=state.sessions.filter(s=>s.date>=weekStart);$('weekKm').textContent=recent.reduce((a,s)=>a+s.km,0).toFixed(2);$('weekMin').textContent=Number(recent.reduce((a,s)=>a+s.minutes,0).toFixed(1))}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${esc(String(s.date))} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${Number(s.minutes.toFixed(1))} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';const d=new Date();d.setDate(d.getDate()-6);const weekStart=key(d);const recent=state.sessions.filter(s=>s.date>=weekStart);$('weekKm').textContent=recent.reduce((a,s)=>a+s.km,0).toFixed(2);$('weekMin').textContent=Number(recent.reduce((a,s)=>a+s.minutes,0).toFixed(1))}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function loadForm(){let st=state.settings;$('goalMinutes').value=st.goalMinutes;$('goalKm').value=st.goalKm;$('stepLength').value=st.stepLength;$('weightKg').value=st.weightKg}function saveSettings(){state.settings={goalMinutes:+$('goalMinutes').value||30,goalKm:+$('goalKm').value||2,stepLength:+$('stepLength').value||.75,weightKg:+$('weightKg').value||75};save();toast('تم حفظ الإعدادات ✅');renderAll()}
 function downloadReminder(event){
   event.preventDefault();
@@ -238,9 +238,39 @@ function downloadReminder(event){
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 }
-function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function importData(file){const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('تم الاستيراد ✅')}catch(e){toast('ملف غير صالح')}};r.readAsText(file)}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function parseBackup(raw){
+  const imported=JSON.parse(raw);
+  if(!imported||typeof imported!=='object'||!Array.isArray(imported.sessions))throw Error('invalid backup');
+  const settings={...def.settings};
+  for(const [name,[min,max]] of Object.entries({goalMinutes:[1,1440],goalKm:[0,200],stepLength:[.3,1.5],weightKg:[20,250]})){
+    const value=imported.settings?.[name];
+    if(value===undefined)continue;
+    if(!Number.isFinite(value)||value<min||value>max)throw Error('invalid setting');
+    settings[name]=value;
+  }
+  const sessions=imported.sessions.map(row=>{
+    if(!row||typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||new Date(row.date).toISOString().slice(0,10)!==row.date||!Number.isFinite(row.minutes)||row.minutes<0||!Number.isFinite(row.km)||row.km<0)throw Error('invalid session');
+    return {id:Number.isSafeInteger(row.id)?row.id:undefined,date:row.date,time:typeof row.time==='string'?row.time:'',minutes:row.minutes,km:row.km,type:['gps','time','manual'].includes(row.type)?row.type:'manual',notes:typeof row.notes==='string'?row.notes:''};
+  });
+  return {settings,sessions};
+}
+function importData(file){
+  if(running){toast('أنه الجلسة الحالية قبل استيراد نسخة احتياطية');return}
+  if(file.size>5*1024*1024){toast('ملف النسخة الاحتياطية أكبر من 5 ميغابايت');return}
+  const reader=new FileReader();
+  reader.onerror=()=>toast('تعذرت قراءة الملف');
+  reader.onload=()=>{
+    if(running){toast('أنه الجلسة الحالية قبل الاستيراد');return}
+    let candidate;
+    try{candidate=parseBackup(reader.result)}catch(_){toast('ملف غير صالح؛ السجل الحالي لم يتغير');return}
+    if(!confirm('سيتم استبدال السجل والإعدادات الحالية بـ '+candidate.sessions.length+' جلسة من النسخة. هل تريد المتابعة؟'))return;
+    try{localStorage.setItem(STORE,JSON.stringify(candidate))}catch(_){toast('تعذر حفظ النسخة؛ السجل الحالي لم يتغير');return}
+    state=candidate;renderAll();toast('تم الاستيراد ✅');
+  };
+  reader.readAsText(file);
+}
 function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.removeAttribute('aria-current')});$(id).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).setAttribute('aria-current','page');window.scrollTo(0,0);renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
-$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
+$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)importData(file)};$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));renderAll();update();restoreDraft();
 </script>
 </body>
