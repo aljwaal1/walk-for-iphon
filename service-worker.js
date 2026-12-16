@@ -1,4 +1,4 @@
-const CACHE_NAME = "walking-pwa-pro-v4-gps-a11y-dec16";
+const CACHE_NAME = "walking-pwa-pro-v4-gps-a11y-dec16-mobile2";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./walk-reminder.js"];
 
 self.addEventListener("install", event => {
