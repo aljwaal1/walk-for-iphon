@@ -1,5 +1,5 @@
-const CACHE_NAME = "walking-pwa-pro-v4-gps-a11y-dec16-mobile2";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./walk-reminder.js"];
+const CACHE_NAME = "walking-pwa-pro-v5-week-csv-dec17";
+const ASSETS = ['./walk-insights.js',"./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./walk-reminder.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
@@ -18,7 +18,7 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== "GET" || !request.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);

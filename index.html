@@ -41,6 +41,7 @@
   .pwa-sr-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #075985;outline-offset:3px;box-shadow:0 0 0 2px white}
 @media(max-width:560px){.app .brand,.app .caption,.sectionTitle>*,.head>*{min-inline-size:0}.caption,.sectionTitle p,.head p{overflow-wrap:anywhere}button,select{min-block-size:44px}.app .hero{padding:clamp(12px,4vw,20px)}.app .hero .top{flex-wrap:wrap;gap:8px}.app .timer,.app .speedNum,.app .speed{font-variant-numeric:tabular-nums;white-space:nowrap}}@media(max-width:560px){.quickStats{gap:6px}.quickStats .mini{min-inline-size:0;padding-inline:7px;overflow-wrap:anywhere}}
+.weekInsight{margin-block:12px}.weekInsight h3{margin-block:0 8px}.weekDays{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}.weekDay{display:grid;grid-template-columns:minmax(68px,1fr) minmax(52px,1.5fr) minmax(65px,1fr);gap:8px;align-items:center;font-size:.8rem}.weekDay meter{inline-size:100%;min-inline-size:0}.weekDay span:last-child{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -91,16 +92,17 @@
   </section>
 
   <section id="history" class="page">
-    <div class="panel"><div class="sectionTitle"><h2>السجل</h2><button id="clearHistory" class="light" style="padding:9px 12px">مسح</button></div><div class="cards"><div class="stat"><div class="label">الأسبوع</div><div class="value" id="weekKm">0.00</div><div class="unit">كم</div></div><div class="stat"><div class="label">الدقائق</div><div class="value" id="weekMin">0</div><div class="unit">أسبوعياً</div></div></div><div id="historyList"></div></div>
+    <div class="panel"><div class="sectionTitle"><h2>السجل</h2><button id="clearHistory" class="light" style="padding:9px 12px">مسح</button></div><div class="cards"><div class="stat"><div class="label">الأسبوع</div><div class="value" id="weekKm">0.00</div><div class="unit">كم</div></div><div class="stat"><div class="label">الدقائق</div><div class="value" id="weekMin">0</div><div class="unit">أسبوعياً</div></div></div><section class="weekInsight" aria-labelledby="weekHeading"><h3 id="weekHeading">آخر 7 أيام</h3><ul id="weekDays" class="weekDays"></ul><button id="exportCsv" class="light" type="button">تنزيل سجل المشي CSV</button></section><div id="historyList"></div></div>
   </section>
 
   <section id="settings" class="page">
     <div class="panel"><div class="sectionTitle"><h2>الإعدادات</h2><span class="small">خفيفة وواضحة</span></div><div class="row"><div class="field"><label>هدف الدقائق</label><input id="goalMinutes" type="number" min="1"></div><div class="field"><label>هدف المسافة كم</label><input id="goalKm" type="number" step="0.1" min="0"></div></div><div class="row"><div class="field"><label>طول الخطوة / متر</label><input id="stepLength" type="number" step="0.01" min="0.3" max="1.5"></div><div class="field"><label>الوزن / كغ</label><input id="weightKg" type="number" min="20" max="250"></div></div><button id="saveSettings">حفظ الإعدادات</button></div>
-    <div class="panel"><div class="sectionTitle"><h2>نسخة احتياطية</h2></div><div class="actions"><button id="exportData">تصدير</button><button id="importBtn" class="light">استيراد</button></div><input id="importFile" type="file" accept="application/json" style="display:none"></div>
+    <div class="panel"><div class="sectionTitle"><h2>نسخة احتياطية</h2></div><div class="actions"><button id="exportData">تصدير</button><button id="importBtn" class="light">دمج الجلسات</button></div><input id="importFile" type="file" accept="application/json" style="display:none"></div>
   </section>
 </div>
 <nav class="tabs"><button class="tab active" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
 <script src="walk-reminder.js"></script>
+<script src="walk-insights.js"></script>
 <script>
 const $=id=>document.getElementById(id), STORE="walking_pwa_v2";
 const def={settings:{goalMinutes:30,goalKm:2,stepLength:.75,weightKg:75},sessions:[]};let state=load();let running=false,paused=false,startTime=0,elapsedBeforePause=0,timerInt=null,watchId=null,lastPos=null,lastFixTime=0,distanceM=0,currentSpeedKmh=0,gpsSteps=0,motionSteps=0,lastStepAt=0,lastMotionPeak=0,lastMotionAt=0,motionActive=false,wakeLock=null;
@@ -126,7 +128,25 @@ async function enableWakeLock(showToast=false){try{if(!('wakeLock' in navigator)
 async function disableWakeLock(message='إبقاء الشاشة: جاهز عند بدء المشي',type='off'){try{const lock=wakeLock;wakeLock=null;if(lock)await lock.release()}catch(e){}setWakeStatus(message,type)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running&&!paused){lastPos=null;lastFixTime=0;currentSpeedKmh=0;enableWakeLock(false)}});
 function manual(){const minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);if(!minutes||minutes<1){toast('أدخل مدة صحيحة');return}state.sessions.unshift({id:Date.now(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()});save();$('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';toast('تم حفظ النشاط ✅');renderAll();show('history')}
-function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${s.date} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${s.minutes} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';const d=new Date();d.setDate(d.getDate()-6);const weekStart=key(d);const recent=state.sessions.filter(s=>s.date>=weekStart);$('weekKm').textContent=recent.reduce((a,s)=>a+s.km,0).toFixed(2);$('weekMin').textContent=recent.reduce((a,s)=>a+s.minutes,0)}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function renderHistory(){const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${esc(String(s.date??""))} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${s.minutes} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';renderWeek()}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function renderWeek(){
+ const points=movementTools.last7(state.sessions),goal=+state.settings.goalMinutes||30,max=Math.max(1,goal,...points.map(p=>p.minutes));
+ $('weekKm').textContent=points.reduce((sum,p)=>sum+p.km,0).toFixed(2);
+ $('weekMin').textContent=points.reduce((sum,p)=>sum+p.minutes,0);
+ const dates=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric'});
+ $('weekDays').replaceChildren(...points.map(p=>{
+  const item=document.createElement('li');item.className='weekDay';
+  const date=document.createElement('time');date.dateTime=p.date;date.textContent=dates.format(new Date(p.date+'T12:00:00'));
+  const meter=document.createElement('meter');meter.min=0;meter.max=max;meter.value=p.minutes;meter.setAttribute('aria-hidden','true');
+  const count=document.createElement('span');count.textContent=p.minutes+' دقيقة'+(p.minutes>=goal?' ✓':'');
+  item.append(date,meter,count);return item;
+ }));
+}
+function exportWalkCsv(){
+ if(!state.sessions.length){toast('لا يوجد نشاط للتصدير');return}
+ const rows=[['التاريخ','الوقت','المدة (دقيقة)','المسافة (كم)','المصدر','الملاحظات'],...state.sessions.map(s=>[s.date,s.time,s.minutes,s.km,s.type==='gps'?'GPS':s.type==='time'?'زمني':'يدوي',s.notes])];
+ movementTools.downloadCsv(rows,'walking-history.csv');
+}
 function loadForm(){let st=state.settings;$('goalMinutes').value=st.goalMinutes;$('goalKm').value=st.goalKm;$('stepLength').value=st.stepLength;$('weightKg').value=st.weightKg}function saveSettings(){state.settings={goalMinutes:+$('goalMinutes').value||30,goalKm:+$('goalKm').value||2,stepLength:+$('stepLength').value||.75,weightKg:+$('weightKg').value||75};save();toast('تم حفظ الإعدادات ✅');renderAll()}
 function downloadReminder(event){
   event.preventDefault();
@@ -148,9 +168,22 @@ function downloadReminder(event){
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 }
-function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function importData(file){const r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);save();renderAll();toast('تم الاستيراد ✅')}catch(e){toast('ملف غير صالح')}};r.readAsText(file)}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='walking-backup.json';a.click();URL.revokeObjectURL(url)}function importData(file){
+ if(running){toast('أنه جلسة المشي قبل استيراد السجل.');return}
+ if(file.size>8*1024*1024){toast('النسخة الاحتياطية كبيرة جدًا.');return}
+ const r=new FileReader();r.onerror=()=>toast('تعذر قراءة النسخة الاحتياطية.');
+ r.onload=()=>{try{
+  if(running){toast('أنه جلسة المشي قبل استيراد السجل.');return}
+  const result=movementTools.mergeWalk(JSON.parse(r.result),state.sessions);
+  if(!result.added){toast('لا توجد جلسات جديدة في النسخة.');return}
+  const next={...state,sessions:result.sessions};
+  localStorage.setItem(STORE,JSON.stringify(next));
+  state=next;renderAll();toast('أُضيفت '+result.added+' جلسة دون حذف السجل.');
+ }catch(e){toast('تعذر دمج النسخة: تحقق من الملف وعدم تعارض الجلسات والسعة المتاحة.')}};
+ r.readAsText(file);
+}
 function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));$(id).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
-$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
+$('exportCsv').onclick=exportWalkCsv;$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));renderAll();update();
 </script>
 </body>
