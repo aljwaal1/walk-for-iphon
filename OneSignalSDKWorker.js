@@ -1,1 +1,3 @@
-importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+'use strict';
+// Legacy URL retained so old registrations stop contacting an external push provider.
+self.addEventListener('install', () => self.skipWaiting());
