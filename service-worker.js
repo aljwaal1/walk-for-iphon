@@ -1,4 +1,4 @@
-const CACHE_NAME = "walking-pwa-pro-v5-week-csv-dec17";
+const CACHE_NAME = "walking-pwa-pro-v6-walk-recovery-dec18";
 const ASSETS = ['./walk-insights.js',"./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./walk-reminder.js"];
 
 self.addEventListener("install", event => {
