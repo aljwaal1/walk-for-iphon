@@ -9,7 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="رفيق المشي" />
   <title>رفيق المشي</title>
   <link rel="manifest" href="manifest.json" />
-  <style>
+  <link rel="stylesheet" href="explapp-base.v1.css">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
     :root{
       --bg:#f6f8fb;--surface:#ffffff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;
       --primary:#0f766e;--primary2:#14b8a6;--dark:#0b1220;--gold:#f59e0b;--danger:#ef4444;
@@ -43,9 +45,25 @@
 @media(max-width:560px){.app .brand,.app .caption,.sectionTitle>*,.head>*{min-inline-size:0}.caption,.sectionTitle p,.head p{overflow-wrap:anywhere}button,select{min-block-size:44px}.app .hero{padding:clamp(12px,4vw,20px)}.app .hero .top{flex-wrap:wrap;gap:8px}.app .timer,.app .speedNum,.app .speed{font-variant-numeric:tabular-nums;white-space:nowrap}}@media(max-width:560px){.quickStats{gap:6px}.quickStats .mini{min-inline-size:0;padding-inline:7px;overflow-wrap:anywhere}}
 .weekInsight{margin-block:12px}.weekInsight h3{margin-block:0 8px}.weekDays{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}.weekDay{display:grid;grid-template-columns:minmax(68px,1fr) minmax(52px,1.5fr) minmax(65px,1fr);gap:8px;align-items:center;font-size:.8rem}.weekDay meter{inline-size:100%;min-inline-size:0}.weekDay span:last-child{font-variant-numeric:tabular-nums}
 @media(max-width:560px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.field,.field input,.field textarea{min-inline-size:0;max-inline-size:100%}.field input,.field textarea{width:100%;font-size:16px}}
+
+    /* Preserve the app's established navigation layout while using the shared tokens. */
+    body.explapp-shell{display:block;padding:0}
+    .tabs.explapp-bottom-bar{position:fixed;inset:auto 0 0;flex-wrap:nowrap;padding-inline-start:max(10px,env(safe-area-inset-right,0px));padding-inline-end:max(10px,env(safe-area-inset-left,0px))}
+    .tabs.explapp-bottom-bar>.tab{flex:1 1 44px;min-inline-size:44px;min-block-size:44px;border-radius:16px;padding:5px 2px;font-size:12px;font-weight:800;color:#475569;white-space:normal}
+    .tabs.explapp-bottom-bar>.tab[aria-current="page"]{color:#fff;background:#17243b;text-decoration:underline}
+    .app{padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(94px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+    
+    @media(prefers-color-scheme:dark){
+      body.explapp-shell{--ink:var(--x-text);--muted:#bccbe0;--line:#63738c;--green:#7fe2ab;background:var(--x-bg)}
+      .explapp-shell :is(.panel,.stat,.historyItem,.clipItem,input,textarea,select,button.light){background:var(--x-paper);color:var(--x-text);border-color:var(--x-line)}
+      .explapp-shell :is(.timer,.stat .value){color:var(--x-accent)}
+      .tabs.explapp-bottom-bar>.tab{color:var(--x-text)}
+      .tabs.explapp-bottom-bar>.tab[aria-current="page"]{background:#315381;color:#fff}
+    }
+
 </style>
 </head>
-<body>
+<body class="explapp-shell">
 <div id="toast" class="toast" aria-hidden="true"></div><div id="toastAnnouncement" class="pwa-sr-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="app">
   <section id="home" class="page active">
@@ -101,7 +119,7 @@
     <div class="panel"><div class="sectionTitle"><h2>نسخة احتياطية</h2></div><div class="actions"><button id="exportData">تصدير</button><button id="importBtn" class="light">دمج الجلسات</button></div><input id="importFile" type="file" accept="application/json" style="display:none"></div>
   </section>
 </div>
-<nav class="tabs"><button class="tab active" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
+<nav class="tabs explapp-bottom-bar" aria-label="أقسام التطبيق"><button class="tab active" aria-current="page" data-tab="home">الرئيسية</button><button class="tab" data-tab="log">تسجيل</button><button class="tab" data-tab="history">السجل</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
 <script src="walk-reminder.js"></script>
 <script src="walk-insights.js"></script>
 <script>
@@ -254,7 +272,7 @@ function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'
  }catch(e){toast('تعذر دمج النسخة: تحقق من الملف وعدم تعارض الجلسات والسعة المتاحة.')}};
  r.readAsText(file);
 }
-function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));$(id).classList.add('active');document.querySelector(`.tab[data-tab="${id}"]`).classList.add('active');renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
+function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.tab===id);if(t.dataset.tab===id)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});$(id).classList.add('active');renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
 $('exportCsv').onclick=exportWalkCsv;$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=()=>{if(confirm('مسح السجل؟')){state.sessions=[];save();renderAll()}};document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));recover();renderAll();update();
 </script>
