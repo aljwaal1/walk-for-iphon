@@ -10,7 +10,9 @@ const ALLOWLIST = Object.freeze([
   "icon-192.png",
   "icon-512.png",
   "walk-insights.js",
-  "walk-reminder.js"
+  "walk-reminder.js",
+  "explapp-reminders.css",
+  "explapp-reminders.js"
 ]);
 const permitted = new Set(ALLOWLIST);
 const virtualRoot = new URL('https://preview.invalid/ios-app/');
