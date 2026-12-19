@@ -61,6 +61,10 @@
       .tabs.explapp-bottom-bar>.tab[aria-current="page"]{background:#315381;color:#fff}
     }
 
+#manualForm .manual-date-buttons{display:flex;gap:.45rem;flex-wrap:wrap}
+#manualForm button{min-height:44px}
+#manualForm input,#manualForm textarea{font-size:16px}
+#manualForm #manualStatus:not(:empty){margin-block:.5rem}
 </style>
 </head>
 <body class="explapp-shell">
@@ -105,8 +109,12 @@
   <section id="log" class="page">
     <div class="panel">
       <div class="sectionTitle"><h2>تسجيل سريع</h2><span class="small">للشاشة المغلقة أو المشي السابق</span></div>
-      <div class="row"><div class="field"><label>المدة بالدقائق</label><input id="manualMinutes" type="number" min="1" placeholder="30"></div><div class="field"><label>المسافة كم</label><input id="manualKm" type="number" step="0.01" min="0" placeholder="2.0"></div></div>
-      <div class="field"><label>ملاحظة اختيارية</label><textarea id="manualNotes" placeholder="مثلاً: مشي خفيف في الحي"></textarea></div><button id="saveManual">حفظ النشاط</button>
+      <form id="manualForm"><div class="field"><label for="manualDate">تاريخ النشاط</label><input id="manualDate" type="date" required>
+      <div class="manual-date-buttons"><button id="manualToday" class="light" type="button">اليوم</button><button id="manualYesterday" class="light" type="button">أمس</button></div></div>
+      <div class="row"><div class="field"><label for="manualMinutes">المدة بالدقائق</label><input id="manualMinutes" type="number" min="1" step="any" required placeholder="30"></div><div class="field"><label for="manualKm">المسافة (كم) · اختيارية</label><input id="manualKm" type="number" step="0.01" min="0" placeholder="2.0" aria-describedby="manualDistanceHelp"></div></div>
+      <p id="manualDistanceHelp" class="small">اترك المسافة فارغة لتسجيل المدة فقط؛ لن يُحتسب أي كيلومتر.</p>
+      <div class="field"><label for="manualNotes">ملاحظة اختيارية</label><textarea id="manualNotes" placeholder="مثلاً: مشي خفيف في الحي"></textarea></div>
+      <p id="manualStatus" role="status" class="small"></p><button id="saveManual" type="submit">حفظ النشاط</button></form>
     </div>
   </section>
 
@@ -225,8 +233,26 @@ function writeHistory(next){
  try{localStorage.setItem(STORE,JSON.stringify(next));state=next;return true}
  catch{toast('تعذّر الحفظ. لم يتغيّر سجل المشي.');return false}
 }
-function manual(){const minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);if(!Number.isFinite(minutes)||minutes<1||!Number.isFinite(km)||km<0){toast('أدخل مدة ومسافة صحيحتين');return}const item={id:nextSessionId(),date:key(),time:walkReminder.formatHistoryTime(new Date()),minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()};if(!writeHistory({...state,sessions:[item,...state.sessions]}))return;$('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';toast('تم حفظ النشاط ✅');renderAll();show('history')}
-function renderHistory(){renderHistoryTrash();const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${esc(String(s.date??""))} — ${esc(walkReminder.westernDigits(s.time ?? ""))}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${s.minutes} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';renderWeek()}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function setupManualDate(){const field=$('manualDate');field.max=key();if(!field.value)field.value=field.max}
+function pickManualDate(offset){
+ const d=new Date();d.setDate(d.getDate()+offset);
+ $('manualDate').value=key(d);$('manualStatus').textContent='';
+}
+function manual(event){
+ event?.preventDefault();
+ const date=$('manualDate').value,minutes=+$('manualMinutes').value,km=+($('manualKm').value||0);
+ const validDate=new Date(date+'T12:00:00Z');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(validDate.getTime())||validDate.toISOString().slice(0,10)!==date||date>key()){
+  $('manualStatus').textContent='اختر تاريخًا صحيحًا لا يتجاوز اليوم.';$('manualDate').focus();return
+ }
+ if(!Number.isFinite(minutes)||minutes<1||!Number.isFinite(km)||km<0){$('manualStatus').textContent='أدخل مدة ومسافة صحيحتين.';return}
+ const item={id:nextSessionId(),date,time:'',minutes,km:+km.toFixed(2),type:'manual',notes:$('manualNotes').value.trim()};
+ const sessions=[item,...state.sessions].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ if(!writeHistory({...state,sessions}))return;
+ $('manualMinutes').value='';$('manualKm').value='';$('manualNotes').value='';$('manualStatus').textContent='';pickManualDate(0);
+ toast('تم حفظ النشاط في '+date+' ✅');show('history')
+}
+function renderHistory(){renderHistoryTrash();const list=$('historyList');list.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="historyItem"><div class="historyTop"><b>${esc(String(s.date??""))}${s.time?" — "+esc(walkReminder.westernDigits(s.time)):""}</b><span class="badge ${s.type==='manual'?'manual':''}">${s.type==='gps'?'GPS':(s.type==='time'?'زمني':'يدوي')}</span></div><div class="small">${s.minutes} دقيقة • ${s.km.toFixed(2)} كم ${s.notes?'• '+esc(s.notes):''}</div></div>`).join(''):'<div class="empty">لا يوجد سجل بعد</div>';renderWeek()}function esc(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function renderHistoryTrash(){
  const hasTrash=Boolean(state.clearedSessions?.length);
  $('historyTrash').hidden=$('undoHistory').hidden=$('purgeHistory').hidden=!hasTrash;
@@ -318,8 +344,8 @@ function exportData(){const {clearedSessions,...snapshot}=state;const blob=new B
  }catch(e){toast('تعذر دمج النسخة: تحقق من الملف وعدم تعارض الجلسات والسعة المتاحة.')}};
  r.readAsText(file);
 }
-function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.tab===id);if(t.dataset.tab===id)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});$(id).classList.add('active');renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
-$('exportCsv').onclick=exportWalkCsv;$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('saveManual').onclick=manual;$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=clearHistory;$('undoHistory').onclick=undoHistory;$('purgeHistory').onclick=purgeHistory;document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
+function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.tab===id);if(t.dataset.tab===id)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});$(id).classList.add('active');if(id==='log')setupManualDate();renderAll()}function renderAll(){loadForm();renderGoal();renderHistory()}
+$('exportCsv').onclick=exportWalkCsv;$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('finishBtn').onclick=finish;$('resetBtn').onclick=()=>reset(true);$('manualForm').onsubmit=manual;$('manualToday').onclick=()=>pickManualDate(0);$('manualYesterday').onclick=()=>pickManualDate(-1);setupManualDate();$('saveSettings').onclick=saveSettings;$('reminderForm').onsubmit=downloadReminder;$('exportData').onclick=exportData;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=e=>e.target.files[0]&&importData(e.target.files[0]);$('clearHistory').onclick=clearHistory;$('undoHistory').onclick=undoHistory;$('purgeHistory').onclick=purgeHistory;document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.tab));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));recover();renderAll();update();
 </script>
 </body>

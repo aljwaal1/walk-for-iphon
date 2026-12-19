@@ -28,7 +28,7 @@ test('a restored snapshot persists across reload and does not discard a newly sa
   Object.assign(second.els.get('manualMinutes'),{value:'10'});
   Object.assign(second.els.get('manualKm'),{value:'1.2'});
   Object.assign(second.els.get('manualNotes'),{value:'new walk'});
-  second.els.get('saveManual').onclick();
+  second.els.get('manualForm').onsubmit();
   second.els.get('undoHistory').onclick();
   assert.equal(hasState(second.ctx,'sessions.length'),2);
   assert.equal(hasState(second.ctx,'sessions.some(x=>x.id===10)'),true);
@@ -69,7 +69,7 @@ test('permanent deletion removes only the recovery snapshot, not subsequent acti
  Object.assign(els.get('manualMinutes'),{value:'5'});
  Object.assign(els.get('manualKm'),{value:'0.2'});
  Object.assign(els.get('manualNotes'),{value:'new'});
- els.get('saveManual').onclick();
+ els.get('manualForm').onsubmit();
  els.get('purgeHistory').onclick();
  assert.equal(hasState(ctx,'sessions.length'),1);
  assert.equal(hasState(ctx,'sessions[0].notes'),'new');

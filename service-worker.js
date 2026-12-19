@@ -1,4 +1,4 @@
-const CACHE_NAME = "walking-pwa-pro-v7-history-goals-dec19";
+const CACHE_NAME = "walking-pwa-pro-v8-dated-manual-dec19";
 const ASSETS = ["./explapp-base.v1.css", './walk-insights.js',"./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./walk-reminder.js"];
 
 self.addEventListener("install", event => {
