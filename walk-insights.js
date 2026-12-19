@@ -45,7 +45,15 @@
     const added=byId.size-current.length;
     return {sessions:added?[...byId.values()].sort((a,b)=>b.id-a.id):current,added};
   }
- const api={toCsv,downloadCsv,last7,mergeWalk};
+ function goalProgress(minutes,km,settings={}){
+   const m=Number(settings.goalMinutes),d=Number(settings.goalKm ?? 2);
+   const targetMinutes=Number.isFinite(m)&&m>0?m:30;
+   const targetKm=Number.isFinite(d)&&d>=0?d:2;
+   const safe=n=>Number.isFinite(n)?Math.max(0,n):0;
+   const ratio=Math.max(safe(minutes)/targetMinutes,targetKm>0?safe(km)/targetKm:0);
+   return {percent:ratio>=1-1e-10?100:Math.max(0,Math.floor(ratio*100)),targetMinutes,targetKm};
+ }
+ const api={toCsv,downloadCsv,last7,mergeWalk,goalProgress};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  else root.movementTools=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
